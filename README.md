@@ -196,7 +196,7 @@ index=windows EventCode=4625
 | where failed_attempts >= 5
 ```
 - **Alert:** schedule `*/5 * * * *` (every 5 min over Last 5 minutes); trigger when results > 0; action Add to Triggered Alerts, Severity High.
-  - *Correction (2026-10-12):* when this alert was checked later, during the [Sentinel comparison](https://github.com/TannerHollaway/sentinel-vs-splunk-soc-lab), its live time range was **Last 15 minutes**, not Last 5 minutes. The `*/5` schedule was as documented.
+  - *Correction (2026-10-12):* when this alert was checked later, during the [Sentinel comparison](https://github.com/TannerHollaway/sentinel-soc-lab), its live time range was **Last 15 minutes**, not Last 5 minutes. The `*/5` schedule was as documented.
 - **Test:** 8 failed network logons fired from CLIENT01 — `net use \\10.10.10.10\C$ /user:holl.domain\bruteforce_test WrongPass<n>` — against a non-existent account, so no lockout risk.
 
 > **Field note — `user` vs `TargetUserName`:** the CIM-normalized `user` field proved unreliable for 4625 (it resolved to the domain `holl` on one run, the account on another). Switched to the raw `TargetUserName`, which always holds the targeted account, so the alert unambiguously names what's under attack.
@@ -245,7 +245,7 @@ index=windows EventCode=4769 TicketEncryptionType=0x17
 | where rc4_requests > 0
 ```
 - **Alert:** `T1558.003 - Kerberoasting - RC4 Service Ticket Request`; schedule `*/5 * * * *` (Last 5 min); trigger results > 0; Add to Triggered Alerts, Severity High.
-  - *Correction (2026-10-12):* when this alert was checked later, during the [Sentinel comparison](https://github.com/TannerHollaway/sentinel-vs-splunk-soc-lab), its live time range was **Last 24 hours**, not Last 5 min. The `*/5` schedule was as documented.
+  - *Correction (2026-10-12):* when this alert was checked later, during the [Sentinel comparison](https://github.com/TannerHollaway/sentinel-soc-lab), its live time range was **Last 24 hours**, not Last 5 min. The `*/5` schedule was as documented.
 - **Signal rationale:** 4769 fires constantly, but RC4 (`0x17`) effectively never does in this AES-hardened domain, so any RC4 service-ticket request is suspicious.
 
 > **Field note:** encryption type field is `TicketEncryptionType` (`0x17` = RC4, `0x12` = AES256). The requesting account is in `TargetUserName`; `ServiceName` is the targeted service account.
@@ -439,7 +439,7 @@ index=windows EventCode=11 TargetFilename="C:\\Windows\\*.exe" TargetFilename!="
 **Known tuning targets (logged as they surfaced during testing):**
 - **Kerberoasting (T1558.003)** and **Anomalous NTLM (T1087)** re-fire on every cron cycle during repeated testing → add **throttling** (suppress repeat firings for ~60 min, keyed on `ServiceName` / `TargetUserName` respectively) so one incident doesn't become an alert storm.
 - Review each alert's **Time Range vs. cron interval** for overlap-driven duplicate firings (standardize on Last 5 min / `*/5` unless a wider window is justified).
-  - *Follow-up (2026-10-12):* this review wasn't completed. During the [Sentinel comparison](https://github.com/TannerHollaway/sentinel-vs-splunk-soc-lab), Brute Force was found at Last 15 minutes and Kerberoasting at Last 24 hours; the other four alerts weren't checked before the lab was torn down. The mismatch mattered: when Splunk received a 77-minute-late backlog, Kerberoasting still fired and Brute Force didn't.
+  - *Follow-up (2026-10-12):* this review wasn't completed. During the [Sentinel comparison](https://github.com/TannerHollaway/sentinel-soc-lab), Brute Force was found at Last 15 minutes and Kerberoasting at Last 24 hours; the other four alerts weren't checked before the lab was torn down. The mismatch mattered: when Splunk received a 77-minute-late backlog, Kerberoasting still fired and Brute Force didn't.
 - Document a clear baseline-vs-tuned before/after (false-positive count) for at least one alert as evidence of the tuning process.
 
 **Verification (to confirm):** detections survive a clean baseline without firing; Navigator heatmap reflects covered techniques.
